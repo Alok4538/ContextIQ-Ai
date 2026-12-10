@@ -1,7 +1,6 @@
 # Development and test tooling (not installed in production images).
 -r requirements.txt
 
-pytest>=8.3
-pytest-cov>=6.0
-httpx>=0.28                       # FastAPI TestClient transport
-ruff>=0.8                         # linter + formatter
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.6

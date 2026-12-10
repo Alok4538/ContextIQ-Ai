@@ -43,27 +43,67 @@ ollama pull nomic-embed-text
 ollama pull llama3.2:3b
 ```
 
-Full instructions arrive with Phase 1. In outline:
+You need three terminals. Commands are shown for Windows PowerShell; on macOS or Linux use `cp` instead of `copy` and `source .venv/bin/activate` to activate the virtual environment.
 
-```bash
-# project root: start Postgres + Redis
-cp .env.example .env          # set POSTGRES_PASSWORD
+### 1. Infrastructure (project root terminal)
+
+```powershell
+copy .env.example .env         # then set POSTGRES_PASSWORD to a long random value
 docker compose up -d
+docker compose ps              # db and redis should both show "healthy"
 
-# backend terminal
+# Enable pgvector (one time; from Phase 2 on, migrations do this automatically)
+docker compose exec db psql -U contextiq -d contextiq -c "CREATE EXTENSION IF NOT EXISTS vector;"
+```
+
+### 2. Backend (backend terminal)
+
+```powershell
 cd backend
 python -m venv .venv
-.venv\Scripts\activate        # Windows (macOS/Linux: source .venv/bin/activate)
+.venv\Scripts\Activate.ps1     # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 pip install -r requirements-dev.txt
-cp .env.example .env          # fill in values
-uvicorn app.main:app --reload
+copy .env.example .env         # set the DATABASE_URL password and JWT_SECRET_KEY (see comments in the file)
+uvicorn app.main:app --reload  # http://127.0.0.1:8000
+```
+
+### 3. Frontend (frontend terminal)
+
+```powershell
+cd frontend
+copy .env.example .env.local
+npm install
+npm run dev                    # http://localhost:3000
+```
+
+### Check that everything is connected
+
+| URL | Expect |
+|---|---|
+| http://localhost:3000 | The home page's **System status** panel shows every component as OK |
+| http://127.0.0.1:8000/api/v1/health/ready | `"status": "ok"` for database, redis and llm (HTTP 503 with details if one is down) |
+| http://127.0.0.1:8000/docs | Interactive API documentation |
+
+### Tests and quality checks
+
+```powershell
+# backend terminal (venv active)
+pytest                         # add --cov=app for a coverage report
+ruff check .
+ruff format --check .
 
 # frontend terminal
-cd frontend
-cp .env.example .env.local
-npm install
-npm run dev
+npm run lint
+npm run typecheck
+npm run build
 ```
+
+### Troubleshooting
+
+- **Requests to Ollama, Postgres or Redis take ~2 s longer than they should (Windows):** use `127.0.0.1`, not `localhost`, in `backend/.env`. On Windows, `localhost` resolves to IPv6 first, and Ollama only listens on IPv4. The templates already use `127.0.0.1`.
+- **`docker` is not recognized:** close and reopen the terminal (or VS Code) after installing Docker Desktop.
+- **Readiness says `pgvector extension is not installed`:** run the `CREATE EXTENSION` command from step 1.
+- **Readiness says a model is not available:** run `ollama pull <model>` for the model named in `backend/.env`.
 
 ## License
 

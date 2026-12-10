@@ -30,3 +30,13 @@ Short records of significant decisions: context, decision, consequences.
 - **Context:** The brief listed `documents/` and `chat/` as top-level pages, but both always belong to a workspace.
 - **Decision:** Use `/workspaces/[workspaceId]/documents` and `/workspaces/[workspaceId]/chat`, with Next.js route groups `(auth)` and `(app)` to give public and signed-in pages separate layouts. Route groups don't appear in URLs.
 - **Consequences:** URLs mirror the authorization boundary, and the signed-in layout (sidebar, auth guard) is written once.
+
+## ADR-006: Synchronous SQLAlchemy sessions
+- **Context:** FastAPI supports both sync and async database access. Celery workers are synchronous.
+- **Decision:** Use synchronous SQLAlchemy 2.x with psycopg 3. FastAPI runs `def` endpoints in a thread pool, so a blocking query doesn't block the event loop.
+- **Consequences:** One data-access style shared by the API and the workers, simpler tests, and no async pitfalls (lazy loading, session sharing). Concurrency is bounded by the thread pool and the connection pool, which is ample for this project's scale. Moving hot paths to async later stays possible.
+
+## ADR-007: Separate liveness and readiness endpoints
+- **Context:** Hosting platforms restart a service whose health check fails. If the health check required the LLM provider, an outage at the provider would cause pointless API restarts.
+- **Decision:** `GET /health` (liveness) checks only that the process is up. `GET /health/ready` (readiness) checks the database + pgvector, Redis and the LLM provider (including that the configured models exist), in parallel with per-check timeouts, and returns 503 with per-component detail on failure.
+- **Consequences:** The platform's health probe uses liveness, while people and the frontend's status panel use readiness. Error details shown to clients are sanitized; full errors go to the server log.

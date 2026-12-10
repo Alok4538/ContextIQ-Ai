@@ -31,6 +31,17 @@ Each domain module (`auth`, `users`, `workspaces`, `documents`, `conversations`,
 
 Shared code lives in `core/` (settings, security, logging, errors), `database/` (engine, session, base model), `workers/` (Celery app and tasks), and `rag/` (the retrieval-augmented generation pipeline).
 
+### Implemented foundations (Phase 1)
+
+- **Settings** (`core/config.py`): every setting is typed and validated at startup. A missing JWT secret, a non-psycopg database URL or a chunk overlap that isn't smaller than the chunk size stops the app with a clear message. Secrets are `SecretStr`, so they never appear in logs or `repr`.
+- **Database** (`database/session.py`): the engine is created lazily, with `pool_pre_ping` and a 3 s connect timeout. A request-scoped session comes from the `get_db` dependency (sync sessions, ADR-006).
+- **Health** (`health/`): liveness and readiness endpoints (ADR-007).
+- **CORS**: only the origins in `CORS_ORIGINS`; no cookie credentials, because auth uses Bearer tokens.
+
+### Frontend data access
+
+Components never call `fetch` directly. `services/api-client.ts` wraps it and converts network failures and error responses into a typed `ApiError`. One typed function per endpoint (for example `services/health.ts`) is the only code that knows API paths, and response types in `types/` mirror the backend's Pydantic schemas.
+
 ## Ingestion flow (planned)
 
 Upload → validate type/size → store file → `documents` row with status `uploaded` → Celery task → `processing` → extract → clean → chunk → embed → store chunks → `completed` (or `failed` with an error message).
