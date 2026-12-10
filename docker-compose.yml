@@ -1,0 +1,43 @@
+# Local development infrastructure: PostgreSQL + pgvector, and Redis.
+# The API and frontend run on the host during development; Dockerfiles for
+# them are added in Phase 16.
+#
+# Usage (project root terminal):
+#   copy .env.example .env      # then set POSTGRES_PASSWORD
+#   docker compose up -d
+#   docker compose ps           # both services should be "healthy"
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: contextiq-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-contextiq}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
+      POSTGRES_DB: ${POSTGRES_DB:-contextiq}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: contextiq-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:

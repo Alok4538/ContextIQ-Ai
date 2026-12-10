@@ -1,0 +1,9 @@
+# Normalize line endings in the repo; check out shell scripts with LF so they
+# run inside Linux containers even when edited on Windows.
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.pdf binary
+*.docx binary
+*.png binary
+*.ico binary
