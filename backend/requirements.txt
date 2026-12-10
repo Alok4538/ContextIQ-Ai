@@ -1,35 +1,35 @@
-# Runtime dependencies for the ContextIQ AI backend.
-# Lower bounds only for now; exact versions get pinned in Phase 1
-# after a verified install on Python 3.12.
+# Runtime dependencies for the ContextIQ AI backend (Python 3.12).
+# Direct dependencies pinned to versions verified in Phase 1; pip resolves the rest.
 
 # Web framework
-fastapi>=0.115
-uvicorn[standard]>=0.32
-python-multipart>=0.0.12          # multipart/form-data file uploads
+fastapi==0.166.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34          # multipart/form-data file uploads
 
 # Settings and validation
-pydantic>=2.9
-pydantic-settings>=2.6
-email-validator>=2.2
+pydantic==2.14.4
+pydantic-settings==2.16.4
+email-validator==2.4.0
 
 # Database
-sqlalchemy>=2.0.36
-alembic>=1.14
-psycopg[binary]>=3.2              # PostgreSQL driver (psycopg 3)
-pgvector>=0.3                     # SQLAlchemy Vector column type
+SQLAlchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.10           # PostgreSQL driver (psycopg 3)
+pgvector==0.5.1                   # SQLAlchemy Vector column type
 
 # Auth
-pyjwt>=2.10
-pwdlib[argon2]>=0.2               # Argon2 password hashing
+PyJWT==2.15.1
+pwdlib[argon2]==0.4.2             # Argon2 password hashing
 
 # Background processing
-celery>=5.4
-redis>=5.2
+celery==5.7.0
+redis==8.2.0
 
 # Document extraction
-pypdf>=5.1
-python-docx>=1.1
+pypdf==7.3.1
+python-docx==1.2.0
 
-# AI
-openai>=1.55                      # SDK for any OpenAI-compatible API (Ollama locally)
-tiktoken>=0.8                     # approximate token counting for chunking and context limits
+# AI and HTTP
+openai==3.66.0                    # SDK for any OpenAI-compatible API (Ollama locally)
+tiktoken==0.14.0                  # approximate token counting for chunking and context limits
+httpx==0.29.0                     # HTTP client (health checks; also used by the openai SDK)

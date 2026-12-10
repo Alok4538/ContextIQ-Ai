@@ -5,7 +5,7 @@ Statuses: Pending · In Progress · Blocked · Testing · Completed
 | Phase | Description | Status |
 |---|---|---|
 | 0 | Initial folder structure | Completed |
-| 1 | Environment setup | Pending |
+| 1 | Environment setup | Completed |
 | 2 | Database design | Pending |
 | 3 | Authentication | Pending |
 | 4 | Workspace management | Pending |
@@ -43,3 +43,17 @@ If time runs short, defer in this order: document comparison, then summarization
 - Verified: frontend lint + production build pass; backend dependencies install cleanly
   on Python 3.12.10 (`pip check` OK); app and all RAG modules import; `ruff check` passes;
   secrets, `.venv`, `node_modules` and uploads are git-ignored.
+
+### Phase 1: Environment setup
+- Local `.env` files generated with random secrets (git-ignored); Postgres 17.12 + pgvector 1.0.0
+  and Redis running in Docker and reporting healthy.
+- Backend: validated settings, logging, lazy SQLAlchemy engine/session, CORS, liveness and
+  readiness endpoints (database + pgvector, Redis, LLM provider + configured models).
+- Frontend: typed API client, health service, System status panel on the home page.
+- Exact dependency versions pinned; README run instructions for all three terminals.
+- Verified: 22 backend tests pass (90% coverage); ruff clean; frontend lint, typecheck and build
+  pass; live readiness returns 200 against real services; stopping Redis and Postgres returns
+  503 with sanitized details and recovers on restart; CORS allows only `localhost:3000`; the
+  database password never appears in API logs.
+- Performance fixes found by measuring: `localhost` → `127.0.0.1` (Windows IPv6 fallback added
+  ~2 s per call) and a shared HTTP client (a new client costs ~0.5 s). Warm readiness: ~2.8 s → ~50 ms.

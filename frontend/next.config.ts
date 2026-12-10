@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Don't generate AGENTS.md / AI-agent upgrade notes on `next dev`.
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

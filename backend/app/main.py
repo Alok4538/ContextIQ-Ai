@@ -2,14 +2,44 @@
 
 Run locally (backend terminal, venv active):
     uvicorn app.main:app --reload
-
-Routers are registered here as each phase adds them (health check in Phase 1).
 """
 
-from fastapi import FastAPI
+import logging
 
-app = FastAPI(
-    title="ContextIQ AI",
-    description="Multi-document RAG knowledge assistant API.",
-    version="0.1.0",
-)
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import __version__
+from app.core.config import API_V1_PREFIX, get_settings
+from app.core.logging import configure_logging
+from app.health.router import router as health_router
+
+logger = logging.getLogger(__name__)
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    configure_logging(settings.log_level)
+
+    app = FastAPI(
+        title="ContextIQ AI",
+        description="Multi-document RAG knowledge assistant API.",
+        version=__version__,
+    )
+
+    # Auth uses a Bearer token header, not cookies, so credentials mode stays off.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    app.include_router(health_router, prefix=API_V1_PREFIX)
+
+    logger.info("ContextIQ API %s starting (environment=%s)", __version__, settings.environment)
+    return app
+
+
+app = create_app()
