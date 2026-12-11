@@ -6,7 +6,7 @@ Statuses: Pending · In Progress · Blocked · Testing · Completed
 |---|---|---|
 | 0 | Initial folder structure | Completed |
 | 1 | Environment setup | Completed |
-| 2 | Database design | Pending |
+| 2 | Database design | Completed |
 | 3 | Authentication | Pending |
 | 4 | Workspace management | Pending |
 | 5 | Document ingestion | Pending |
@@ -57,3 +57,21 @@ If time runs short, defer in this order: document comparison, then summarization
   database password never appears in API logs.
 - Performance fixes found by measuring: `localhost` → `127.0.0.1` (Windows IPv6 fallback added
   ~2 s per call) and a shared HTTP client (a new client costs ~0.5 s). Warm readiness: ~2.8 s → ~50 ms.
+
+### Phase 2: Database design
+- SQLAlchemy models for users, workspaces, workspace members, documents, document chunks,
+  conversations, messages and citations; constraint naming convention; UUID keys.
+- Alembic set up (`backend/alembic.ini`, `backend/migrations/`); migration `0001` creates the
+  schema and enables pgvector, with the vector dimension taken from `EMBEDDING_DIMENSIONS`.
+- Database-enforced rules: chunk/document workspace consistency (composite foreign key,
+  ADR-008), one owner per workspace, lowercase unique emails, status/role CHECKs, no duplicate
+  uploads per workspace, `error_message` iff `failed`. HNSW (cosine) and GIN (full-text) indexes.
+- Readiness now also fails on a pending migration or an embedding-dimension mismatch.
+  `EMBEDDING_DIMENSIONS` is capped at 2,000 (the HNSW limit).
+- Verified: 56 backend tests pass (95% coverage), including 32 integration tests against a real
+  `contextiq_test` database that is recreated, migrated up, down and up again on every run;
+  `alembic check` reports no drift; ruff clean; live readiness returns 200 on the migrated dev
+  database; `EXPLAIN` confirms the HNSW index serves workspace-filtered vector search.
+- Found by testing: the planner applies the workspace filter while scanning the HNSW index, so
+  large multi-workspace corpora can return fewer than K rows. Iterative index scans are planned
+  for Phase 7.

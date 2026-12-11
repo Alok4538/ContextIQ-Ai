@@ -27,7 +27,7 @@ Checks every dependency the API needs, in parallel, with a 3 s timeout each:
 
 | Check | Passes when |
 |---|---|
-| `database` | PostgreSQL answers `SELECT 1` **and** the `vector` (pgvector) extension is installed |
+| `database` | PostgreSQL answers `SELECT 1`, the `vector` (pgvector) extension is installed, the schema is at the newest migration, **and** the embedding column's dimension equals `EMBEDDING_DIMENSIONS` |
 | `redis` | Redis answers `PING` |
 | `llm` | The LLM provider's `GET /models` succeeds **and** lists both `CHAT_MODEL` and `EMBEDDING_MODEL` |
 

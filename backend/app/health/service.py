@@ -30,14 +30,46 @@ class HealthCheckError(Exception):
     """A dependency is reachable but not usable; the message is shown to clients."""
 
 
-def check_database(engine: Engine) -> None:
+def check_database(engine: Engine, expected_revision: str | None, expected_dimensions: int) -> None:
+    """The database is reachable, has pgvector, is migrated to the code's newest revision,
+    and its embedding column matches EMBEDDING_DIMENSIONS.
+
+    A dimension mismatch would otherwise surface only when the first document is ingested.
+    """
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
         version = conn.execute(
             text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
         ).scalar_one_or_none()
-    if version is None:
-        raise HealthCheckError("pgvector extension is not installed in the database")
+        if version is None:
+            raise HealthCheckError("pgvector extension is not installed in the database")
+
+        has_version_table = conn.execute(
+            text("SELECT to_regclass('public.alembic_version') IS NOT NULL")
+        ).scalar_one()
+        revision = (
+            conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
+            if has_version_table
+            else None
+        )
+        if revision != expected_revision:
+            raise HealthCheckError(
+                f"database schema is at revision {revision or 'none'}, expected "
+                f"{expected_revision}; run `alembic upgrade head`"
+            )
+
+        # For a pgvector column, atttypmod holds the declared dimension.
+        dimensions = conn.execute(
+            text(
+                "SELECT atttypmod FROM pg_attribute "
+                "WHERE attrelid = 'public.document_chunks'::regclass AND attname = 'embedding'"
+            )
+        ).scalar_one()
+    if dimensions != expected_dimensions:
+        raise HealthCheckError(
+            f"embedding column has {dimensions} dimensions but EMBEDDING_DIMENSIONS is "
+            f"{expected_dimensions}; the embedding model changed without a migration"
+        )
 
 
 def check_redis(redis_url: str) -> None:

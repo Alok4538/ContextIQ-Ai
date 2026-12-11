@@ -2,8 +2,9 @@
 
 - GET /health        liveness: the process is up. Never touches dependencies, so a
                      hosting platform won't restart the API just because the LLM is down.
-- GET /health/ready  readiness: database (+ pgvector), Redis and the LLM provider are
-                     usable. Returns 503 with per-component detail when any is not.
+- GET /health/ready  readiness: database (+ pgvector, migrated schema), Redis and the
+                     LLM provider are usable. Returns 503 with per-component detail
+                     when any is not.
 """
 
 from typing import Annotated
@@ -12,6 +13,7 @@ from fastapi import APIRouter, Depends, Response, status
 
 from app import __version__
 from app.core.config import Settings, get_settings
+from app.database.migrations import head_revision
 from app.database.session import get_engine
 from app.health.schemas import LivenessResponse, ReadinessResponse
 from app.health.service import (
@@ -30,7 +32,9 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 def get_health_checks(settings: SettingsDep) -> dict[str, HealthCheck]:
     """The checks to run; overridden in tests to avoid real network calls."""
     return {
-        "database": lambda: check_database(get_engine()),
+        "database": lambda: check_database(
+            get_engine(), head_revision(), settings.embedding_dimensions
+        ),
         "redis": lambda: check_redis(settings.redis_url),
         "llm": lambda: check_llm(settings),
     }
