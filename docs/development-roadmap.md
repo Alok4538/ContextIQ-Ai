@@ -7,7 +7,7 @@ Statuses: Pending · In Progress · Blocked · Testing · Completed
 | 0 | Initial folder structure | Completed |
 | 1 | Environment setup | Completed |
 | 2 | Database design | Completed |
-| 3 | Authentication | Pending |
+| 3 | Authentication | Completed |
 | 4 | Workspace management | Pending |
 | 5 | Document ingestion | Pending |
 | 6 | Chunking and embeddings | Pending |
@@ -75,3 +75,19 @@ If time runs short, defer in this order: document comparison, then summarization
 - Found by testing: the planner applies the workspace filter while scanning the HNSW index, so
   large multi-workspace corpora can return fewer than K rows. Iterative index scans are planned
   for Phase 7.
+
+### Phase 3: Authentication
+- `POST /auth/register`, `POST /auth/login` (both return a JWT and the user), `GET /users/me`.
+- Argon2 password hashing with automatic upgrade of outdated hashes at login; HS256 JWTs with
+  the algorithm pinned and `sub`/`iat`/`exp`/`type` required; `jti` for future revocation.
+- `CurrentUser` dependency for every later protected endpoint: 401 + `WWW-Authenticate: Bearer`,
+  and deleted or disabled accounts are rejected even with an unexpired token.
+- No account discovery through login: one error message and equal timing (dummy hash check).
+  Emails are case-insensitive. Concurrent duplicate registrations are caught by the unique
+  constraint, not a check-then-insert.
+- Verified: 91 backend tests pass (97% coverage), including expired, tampered, `alg: none`,
+  wrong-algorithm, wrong-type and missing-expiry tokens, and hash upgrade at login. Ruff clean.
+  Live run against the dev database: register 201, login 200, `/users/me` 200, wrong password
+  401, no token 401; the password never appears in the server log; the OpenAPI schema exposes
+  the Bearer scheme for the **Authorize** button.
+- Deferred: rate limiting (Phase 15); login and register pages (Phase 10).

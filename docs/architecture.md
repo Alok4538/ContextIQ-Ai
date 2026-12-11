@@ -49,6 +49,13 @@ Components never call `fetch` directly. `services/api-client.ts` wraps it and co
 - **Database-enforced invariants:** workspace consistency of chunks (ADR-008), one owner per workspace, valid statuses and roles, no duplicate uploads per workspace. See [database-schema.md](database-schema.md).
 - **Readiness** also verifies that the schema is at the newest migration and that the embedding column matches `EMBEDDING_DIMENSIONS`.
 
+### Authentication (Phase 3)
+
+- `core/security.py`: Argon2 hashing (pwdlib) and JWT creation and validation. Decoding pins the algorithm and requires `sub`, `iat`, `exp` and `type`, so `alg: none`, algorithm-switching and tokens without an expiry are rejected.
+- `auth/dependencies.py`: `CurrentUser`, the dependency every protected endpoint declares. It reloads the user on each request, so deleting or disabling an account cuts off access immediately, even with an unexpired token.
+- Login doesn't reveal whether an email is registered: one error message, and a dummy Argon2 check for unknown emails, so both failures take the same time. When hashing parameters change, a user's hash is upgraded at their next login.
+- Rate limiting of login and register is part of Phase 15.
+
 ## Ingestion flow (planned)
 
 Upload → validate type/size → store file → `documents` row with status `uploaded` → Celery task → `processing` → extract → clean → chunk → embed → store chunks → `completed` (or `failed` with an error message).

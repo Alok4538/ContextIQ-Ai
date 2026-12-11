@@ -33,6 +33,7 @@ os.environ.update(TEST_ENV)
 
 from app.core.config import BACKEND_DIR, get_settings  # noqa: E402  (must follow env setup)
 from app.database.migrations import alembic_config  # noqa: E402
+from app.database.session import get_db  # noqa: E402
 from app.health.router import get_health_checks  # noqa: E402
 from app.health.service import HealthCheck  # noqa: E402
 from app.main import create_app  # noqa: E402
@@ -133,3 +134,12 @@ def db(db_engine: Engine) -> Iterator[Session]:
         finally:
             session.close()
             outer.rollback()
+
+
+@pytest.fixture
+def api(db: Session) -> Iterator[TestClient]:
+    """A TestClient whose requests use the test's rolled-back session."""
+    app = create_app()
+    app.dependency_overrides[get_db] = lambda: db
+    with TestClient(app) as client:
+        yield client

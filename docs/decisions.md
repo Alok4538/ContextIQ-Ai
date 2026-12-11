@@ -25,6 +25,7 @@ Short records of significant decisions: context, decision, consequences.
 - **Context:** The frontend (Vercel) and API (Render) are on different domains.
 - **Decision:** Short-lived JWT access tokens signed with HS256, passwords hashed with Argon2.
 - **Consequences:** Simple to scale. Logout is client-side token disposal; server-side revocation is a documented future improvement.
+- **Refinements (Phase 3):** Each request still loads the user, so a deleted or disabled account is locked out at once; that's one primary-key lookup per request. Tokens carry a `jti`, so a revocation denylist (for example in Redis) can be added without changing the token format. No refresh tokens: with a 60-minute lifetime, re-login is acceptable for this project and avoids refresh-token storage and rotation. Register and login return the token together with the user, so the frontend needs one round trip.
 
 ## ADR-005: Workspace-scoped frontend routes
 - **Context:** The brief listed `documents/` and `chat/` as top-level pages, but both always belong to a workspace.
