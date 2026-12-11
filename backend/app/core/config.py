@@ -42,7 +42,8 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr = SecretStr("")
     chat_model: str = Field(min_length=1)
     embedding_model: str = Field(min_length=1)
-    embedding_dimensions: int = Field(gt=0, le=16000)
+    # pgvector's HNSW index supports at most 2,000 dimensions for the `vector` type.
+    embedding_dimensions: int = Field(gt=0, le=2000)
 
     # --- Uploads ---
     upload_dir: Path = Path("./storage/uploads")

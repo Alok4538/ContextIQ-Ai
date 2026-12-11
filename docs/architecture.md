@@ -42,6 +42,13 @@ Shared code lives in `core/` (settings, security, logging, errors), `database/` 
 
 Components never call `fetch` directly. `services/api-client.ts` wraps it and converts network failures and error responses into a typed `ApiError`. One typed function per endpoint (for example `services/health.ts`) is the only code that knows API paths, and response types in `types/` mirror the backend's Pydantic schemas.
 
+### Data layer (Phase 2)
+
+- **Models** live in each domain's `models.py`. `database/base.py` holds the declarative base, a constraint naming convention and the ID/timestamp mixins, and `database/models.py` imports every model for Alembic.
+- **Migrations** (`backend/migrations/`) are the only way the schema changes. `env.py` reads `DATABASE_URL` from the app settings, so credentials live in one place.
+- **Database-enforced invariants:** workspace consistency of chunks (ADR-008), one owner per workspace, valid statuses and roles, no duplicate uploads per workspace. See [database-schema.md](database-schema.md).
+- **Readiness** also verifies that the schema is at the newest migration and that the embedding column matches `EMBEDDING_DIMENSIONS`.
+
 ## Ingestion flow (planned)
 
 Upload → validate type/size → store file → `documents` row with status `uploaded` → Celery task → `processing` → extract → clean → chunk → embed → store chunks → `completed` (or `failed` with an error message).

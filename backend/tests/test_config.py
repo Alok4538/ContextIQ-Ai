@@ -53,3 +53,9 @@ def test_chunk_overlap_must_be_smaller_than_chunk_size() -> None:
 
 def test_llm_base_url_trailing_slash_removed() -> None:
     assert make_settings(llm_base_url="http://x.test/v1/").llm_base_url == "http://x.test/v1"
+
+
+@pytest.mark.parametrize("dimensions", [0, 2001])
+def test_embedding_dimensions_must_fit_the_hnsw_index(dimensions: int) -> None:
+    with pytest.raises(ValidationError, match="embedding_dimensions"):
+        make_settings(embedding_dimensions=dimensions)

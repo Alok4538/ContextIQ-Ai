@@ -51,9 +51,6 @@ You need three terminals. Commands are shown for Windows PowerShell; on macOS or
 copy .env.example .env         # then set POSTGRES_PASSWORD to a long random value
 docker compose up -d
 docker compose ps              # db and redis should both show "healthy"
-
-# Enable pgvector (one time; from Phase 2 on, migrations do this automatically)
-docker compose exec db psql -U contextiq -d contextiq -c "CREATE EXTENSION IF NOT EXISTS vector;"
 ```
 
 ### 2. Backend (backend terminal)
@@ -63,7 +60,8 @@ cd backend
 python -m venv .venv
 .venv\Scripts\Activate.ps1     # if blocked: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 pip install -r requirements-dev.txt
-copy .env.example .env         # set the DATABASE_URL password and JWT_SECRET_KEY (see comments in the file)
+copy .env.example .env         # set the database passwords and JWT_SECRET_KEY (see comments in the file)
+alembic upgrade head           # create or update the database schema (also enables pgvector)
 uvicorn app.main:app --reload  # http://127.0.0.1:8000
 ```
 
@@ -89,6 +87,8 @@ npm run dev                    # http://localhost:3000
 ```powershell
 # backend terminal (venv active)
 pytest                         # add --cov=app for a coverage report
+                               # database tests use TEST_DATABASE_URL (recreated on each run)
+alembic check                  # models and migrations agree
 ruff check .
 ruff format --check .
 
@@ -102,7 +102,9 @@ npm run build
 
 - **Requests to Ollama, Postgres or Redis take ~2 s longer than they should (Windows):** use `127.0.0.1`, not `localhost`, in `backend/.env`. On Windows, `localhost` resolves to IPv6 first, and Ollama only listens on IPv4. The templates already use `127.0.0.1`.
 - **`docker` is not recognized:** close and reopen the terminal (or VS Code) after installing Docker Desktop.
-- **Readiness says `pgvector extension is not installed`:** run the `CREATE EXTENSION` command from step 1.
+- **Readiness says the schema is at revision `none` or an older one:** run `alembic upgrade head` in the backend terminal.
+- **Readiness says the embedding column has the wrong number of dimensions:** `EMBEDDING_DIMENSIONS` no longer matches the database, usually because the embedding model changed. See [docs/database-schema.md](docs/database-schema.md#embedding-dimension).
+- **Database tests are skipped:** set `TEST_DATABASE_URL` in `backend/.env` (see `.env.example`) and make sure Docker is running.
 - **Readiness says a model is not available:** run `ollama pull <model>` for the model named in `backend/.env`.
 
 ## License
